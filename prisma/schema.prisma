@@ -1,0 +1,118 @@
+// Prisma schema for 大慶夜市美食探索系統
+// Ported 1:1 from the original MySQL schema (daqing_nightmarket.sql + queue_schema.sql),
+// targeting Postgres (Neon) instead of MySQL.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Admin {
+  adminId       Int    @id @default(autoincrement())
+  adminName     String
+  adminPassword String
+}
+
+model Announcement {
+  announceId  Int      @id @default(autoincrement())
+  title       String
+  content     String
+  publishDate DateTime @default(now())
+}
+
+model User {
+  userId       Int    @id @default(autoincrement())
+  userName     String
+  userEmail    String @unique
+  userPassword String
+  userRole     String @default("user")
+
+  comments  Comment[]
+  favorites Favorite[]
+  queues    Queue[]
+}
+
+model Vendor {
+  vendorId       Int     @id @default(autoincrement())
+  vendorName     String
+  vendorPhone    String?
+  vendorStatus   String  @default("pending")
+  vendorEmail    String? @unique
+  vendorPassword String?
+
+  stalls Stall[]
+}
+
+model Stall {
+  stallId     Int     @id @default(autoincrement())
+  vendorId    Int
+  stallName   String
+  category    String
+  description String?
+  openTime    String?
+  imageUrl    String?
+  status      String  @default("active")
+  mapZone     String?
+  mapPosition Int?
+
+  vendor    Vendor     @relation(fields: [vendorId], references: [vendorId], onDelete: Cascade)
+  products  Product[]
+  comments  Comment[]
+  favorites Favorite[]
+  queues    Queue[]
+
+  @@unique([mapZone, mapPosition])
+}
+
+model Product {
+  productId   Int     @id @default(autoincrement())
+  stallId     Int
+  productName String
+  price       Int
+  productDesc String?
+  imageUrl    String?
+
+  stall Stall @relation(fields: [stallId], references: [stallId], onDelete: Cascade)
+}
+
+model Comment {
+  commentId   Int      @id @default(autoincrement())
+  userId      Int
+  stallId     Int
+  rating      Int
+  content     String?
+  commentDate DateTime @default(now())
+  reply       String?
+
+  user  User  @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  stall Stall @relation(fields: [stallId], references: [stallId], onDelete: Cascade)
+}
+
+model Favorite {
+  favoriteId Int @id @default(autoincrement())
+  userId     Int
+  stallId    Int
+
+  user  User  @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  stall Stall @relation(fields: [stallId], references: [stallId], onDelete: Cascade)
+
+  @@unique([userId, stallId])
+}
+
+model Queue {
+  queueId     Int      @id @default(autoincrement())
+  stallId     Int
+  userId      Int
+  queueNumber Int
+  status      String   @default("waiting") // waiting / called / done / cancelled
+  createdAt   DateTime @default(now())
+
+  stall Stall @relation(fields: [stallId], references: [stallId], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([stallId, queueNumber])
+}

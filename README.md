@@ -1,134 +1,123 @@
 # 🏮 大慶夜市美食探索系統
 
-> 一套以台中大慶夜市為主題的美食探索與管理平台，提供使用者瀏覽攤位、撰寫評論、收藏喜愛攤位，商家可自助管理攤位與商品，管理員可審核商家與發布公告。
+> 一套以台中大慶夜市為主題的美食探索與管理平台，提供使用者瀏覽攤位、撰寫評論、收藏喜愛攤位、線上抽號排隊、互動地圖導航，商家可自助管理攤位與商品，管理員可審核商家與發布公告。
+>
+> 本專案原為 **PHP 8 + MySQL（XAMPP）** 版本，已全面改寫為 **Next.js（App Router）+ Prisma + Neon Postgres**，可直接部署到 **Vercel**。功能與畫面與原版一致，資料庫換成 Neon 提供的雲端 Postgres。
 
 ---
 
 ## 📋 目錄
 
-- [一、安裝部署](#一安裝部署)
-- [二、預設帳號](#二預設帳號)
-- [三、使用者操作流程](#三使用者操作流程)
-- [四、商家操作流程](#四商家操作流程)
-- [五、管理員操作流程](#五管理員操作流程)
-- [六、常見問題](#六常見問題)
+- [一、安裝與本機開發](#一安裝與本機開發)
+- [二、部署到 Vercel](#二部署到-vercel)
+- [三、預設帳號](#三預設帳號)
+- [四、使用者操作流程](#四使用者操作流程)
+- [五、商家操作流程](#五商家操作流程)
+- [六、管理員操作流程](#六管理員操作流程)
+- [七、常見問題](#七常見問題)
+- [八、系統架構](#八系統架構)
 
 ---
 
-## 一、安裝部署
+## 一、安裝與本機開發
 
 ### 1️⃣ 環境需求
 
 | 項目 | 要求 |
 |------|------|
-| 作業系統 | Windows / macOS / Linux |
-| Web 伺服器 | XAMPP（已安裝 Apache + MySQL + PHP 8.0+） |
-| 瀏覽器 | Chrome / Edge / Firefox / Safari |
+| Node.js | 20 以上（建議 22） |
+| 資料庫 | [Neon](https://neon.tech)（免費方案即可） Postgres |
+| 套件管理 | npm |
 
-### 2️⃣ 放置專案檔案
+### 2️⃣ 安裝套件
 
-把整個 `daqing-nightmarket-php` 資料夾複製到 **XAMPP 的 htdocs** 目錄底下：
-
-**Windows：**
-```
-C:\xampp\htdocs\daqing-nightmarket-php\
+```bash
+npm install
 ```
 
-**macOS：**
-```
-/Applications/XAMPP/xamppfiles/htdocs/daqing-nightmarket-php/
-```
+### 3️⃣ 建立 Neon 資料庫
 
-放好後資料夾結構應該長這樣：
+1. 到 [neon.tech](https://neon.tech) 註冊並建立一個新專案（Project）
+2. 在專案的 **Dashboard → Connect** 頁面，複製兩組連線字串：
+   - **Pooled connection**（給應用程式在執行期使用）
+   - **Direct connection**（給資料庫遷移 / migration 使用）
 
-```
-htdocs/
-└── daqing-nightmarket-php/
-    ├── admin/
-    ├── assets/
-    ├── config/
-    ├── includes/
-    ├── sql/
-    ├── vendor/
-    ├── index.php
-    ├── login.php
-    ├── ...
-    └── README.md
+### 4️⃣ 設定環境變數
+
+複製範例檔並填入你自己的值：
+
+```bash
+cp .env.local.example .env.local
 ```
 
-### 3️⃣ 確認 BASE_PATH 設定
+`.env.local` 內容：
 
-打開 `config/db.php`，確認第 11 行附近的 `BASE_PATH` 設定：
-
-```php
-define('BASE_PATH', '/daqing-nightmarket-php/');
+```bash
+DATABASE_URL="<Neon 的 Pooled connection 字串>"
+DIRECT_URL="<Neon 的 Direct connection 字串>"
+SESSION_SECRET="<任意一組長亂數字串，例如 openssl rand -base64 32 產生>"
 ```
 
-⚠️ **重要：** `BASE_PATH` 必須跟你實際的資料夾名稱一樣，前後都要有斜線。
-例如資料夾叫 `daqing`，這裡就要寫 `/daqing/`。
+⚠️ `.env.local` 已加入 `.gitignore`，不會被提交到版本控制，請放心填入真實密碼。
 
-### 4️⃣ 啟動 XAMPP
+### 5️⃣ 建立資料表 + 匯入範例資料
 
-開啟 XAMPP Control Panel，啟動以下兩個服務：
-
-- ✅ **Apache**
-- ✅ **MySQL**
-
-兩個按下「Start」變綠色就成功了。
-
-### 5️⃣ 建立資料庫
-
-1. 瀏覽器打開 `http://localhost/phpmyadmin`
-2. 左側點選「**新增**」(New)
-3. 輸入資料庫名稱：**`daqing_nightmarket`**
-4. 編碼選擇：**`utf8mb4_unicode_ci`**
-5. 點「**建立**」
-
-### 6️⃣ 匯入資料表結構
-
-1. 在 phpMyAdmin 左側點剛建立的 `daqing_nightmarket` 資料庫
-2. 上方點「**匯入**」(Import) 標籤
-3. 點「選擇檔案」→ 選擇專案中的 `sql/schema.sql`
-4. 拉到頁面最下方點「**執行**」
-
-匯入成功後，左側應該看到 8 張資料表：
-`Admin`、`Announcement`、`Comment`、`Favorite`、`Product`、`Stall`、`User`、`Vendor`
-
-### 7️⃣ 開啟網站
-
-瀏覽器打開：
-
-```
-http://localhost/daqing-nightmarket-php/
+```bash
+npm run db:migrate   # 依 prisma/migrations 建立資料表
+npm run db:seed      # 匯入範例資料（含下方的預設帳號）
 ```
 
-如果看到首頁顯示公告、類別、人氣攤位卡片，就代表安裝成功！🎉
+### 6️⃣ 啟動開發伺服器
+
+```bash
+npm run dev
+```
+
+瀏覽器打開 [http://localhost:3000](http://localhost:3000)，看到首頁顯示公告、類別、人氣攤位卡片，就代表安裝成功！🎉
 
 ---
 
-## 二、預設帳號
+## 二、部署到 Vercel
+
+1. 把專案推到 GitHub（或 GitLab / Bitbucket）
+2. 到 [vercel.com](https://vercel.com) 用「Import Project」匯入這個 repository
+3. 在 Vercel 專案的 **Settings → Environment Variables** 加入跟 `.env.local` 一樣的三個變數：
+   - `DATABASE_URL`
+   - `DIRECT_URL`
+   - `SESSION_SECRET`
+4. 部署前先在**本機**對 Neon 資料庫執行一次遷移與種子資料（`npm run db:migrate && npm run db:seed`），Vercel 本身不會自動執行這兩個指令
+5. 點選 **Deploy**，Vercel 會自動執行 `npm install`（含 `postinstall` 產生 Prisma Client）與 `npm run build`
+6. 部署完成後，Vercel 給的網址就是正式站台，資料庫是你自己的 Neon 專案，跟本機開發共用同一份資料
+
+之後每次 `git push` 到主分支，Vercel 都會自動重新部署。若之後修改了 `prisma/schema.prisma`，記得在本機執行 `npx prisma migrate dev` 產生新的遷移檔、提交後，並在正式資料庫跑一次 `npm run db:migrate`。
+
+---
+
+## 三、預設帳號
+
+以下帳號由 `npm run db:seed` 匯入（密碼在資料庫中已改為 bcrypt 雜湊儲存，登入時仍用下列明碼即可）：
 
 | 角色 | 登入網址 | 帳號 | 密碼 |
 |------|---------|------|------|
-| 一般使用者 | `/login.php` | `user@test.com` | `user123` |
-| 一般使用者 | `/login.php` | `wang@test.com` | `user123` |
-| 一般使用者 | `/login.php` | `test1@test.com` | `test123` |
-| 商家（已通過） | `/vendor/login.php` | `vendor1@test.com` | `vendor123` |
-| 商家（已通過） | `/vendor/login.php` | `vendor2@test.com` | `vendor123` |
-| 商家（待審核） | `/vendor/login.php` | `vendor3@test.com` | `vendor123` |
-| 商家（已通過） | `/vendor/login.php` | `vendortest@test.com` | `test123` |
-| 管理員 | `/admin/login.php` | `admin` | `admin123` |
+| 一般使用者 | `/login` | `user@test.com` | `user123` |
+| 一般使用者 | `/login` | `wang@test.com` | `user123` |
+| 一般使用者 | `/login` | `test1@test.com` | `test123` |
+| 商家（已通過） | `/login?role=vendor` | `vendor1@test.com` | `vendor123` |
+| 商家（已通過） | `/login?role=vendor` | `vendor2@test.com` | `vendor123` |
+| 商家（待審核） | `/login?role=vendor` | `vendor4@test.com` | `vendor123` |
+| 商家（已拒絕） | `/login?role=vendor` | `vendor8@test.com` | `vendor123` |
+| 管理員 | `/login?role=admin` | `admin` | `admin123` |
 
 ---
 
-## 三、使用者操作流程
+## 四、使用者操作流程
 
-> 一般使用者可以瀏覽攤位、撰寫評論、收藏喜愛的攤位。
+> 一般使用者可以瀏覽攤位、撰寫評論、收藏喜愛的攤位、線上抽號排隊。
 
 ### 🔹 註冊新帳號
 
-1. 進入首頁 `http://localhost/daqing-nightmarket-php/`
-2. 右上角導覽列點「**註冊**」
+1. 進入首頁，右上角導覽列點「**登入**」
+2. 在登入頁點「**立刻註冊**」，或直接前往 `/register`
 3. 填寫資料：
    - **使用者名稱**（最多 20 字）
    - **電子郵件**（必須包含 `@`，且不可重複）
@@ -139,9 +128,9 @@ http://localhost/daqing-nightmarket-php/
 
 ### 🔹 登入
 
-1. 點右上角「**登入**」
-2. 輸入電子郵件與密碼
-3. 點「**登入**」
+1. 點右上角「**登入**」（`/login`）
+2. 上方分頁可切換「使用者 / 商家 / 管理員」三種身份
+3. 輸入電子郵件與密碼，點「**登入**」
 
 ### 🔹 瀏覽攤位
 
@@ -150,7 +139,7 @@ http://localhost/daqing-nightmarket-php/
 - 點任一攤位卡片即可進入詳情頁
 
 #### 從攤位列表瀏覽
-1. 點上方導覽列「**攤位列表**」
+1. 點上方導覽列「**攤位列表**」（`/stalls`）
 2. 列表頁可以：
    - 用上方搜尋框輸入**關鍵字**搜尋（攤位名稱或描述）
    - 點下方類別標籤（**炸物 / 飲料 / 小吃 / 甜點 / 燒烤 / 湯品 / 滷味 / 海鮮 / 素食 / 異國料理**）篩選
@@ -160,31 +149,39 @@ http://localhost/daqing-nightmarket-php/
 
 點任一攤位後，會看到：
 - 攤位封面圖、名稱、類別、營業時間、平均星等
+- 攤位在夜市地圖上的**位置示意圖**（若有設定）
 - **招牌商品**清單（含價格）
 - **評論區**（其他用戶的評分、文字評論、商家回覆）
+
+### 🔹 互動地圖
+
+1. 點導覽列「**🗺️ 夜市地圖**」（`/map`）
+2. 可拖曳、滾輪縮放，點任一攤位可放大聚焦並彈出資訊卡
+3. 上方「我在 / 想去」輸入框（例如 `A-32`、`B-25`）可規劃導航路線，也可以直接從攤位彈出卡設定起點/終點
 
 ### 🔹 收藏攤位
 
 1. 進入想收藏的攤位詳情頁
 2. 在攤位資訊區塊下方，點「**❤️ 加入收藏**」按鈕
-3. 收藏成功後按鈕會變成「**💔 取消收藏**」
-4. 想再次取消，只要再點一下即可
+3. 收藏成功後按鈕會變成「**💔 取消收藏**」，再點一下即可取消
 
 ### 🔹 查看我的收藏
 
-1. 登入後，右上角導覽列會出現「**我的收藏**」
-2. 點進去會看到所有收藏的攤位卡片
-3. 點任一卡片可進入該攤位詳情
+登入後，右上角導覽列會出現「**我的收藏**」（`/favorites`），會看到所有收藏的攤位卡片。
+
+### 🔹 線上抽號排隊
+
+1. 進入攤位詳情頁，點「**🎫 線上抽號排隊**」
+2. 系統會發給你一個號碼牌（同一攤位不可重複排隊）
+3. 到「**我的排隊**」（`/queue`）可即時看到目前叫到幾號、前面還有幾組，頁面每 6 秒自動更新
+4. 未輪到之前可以「取消排隊」
 
 ### 🔹 撰寫評論
 
 1. **必須先登入**，未登入會顯示「登入後即可發表評論」
-2. 進入想評論的攤位詳情頁
-3. 拉到評論區，會看到評論表單：
-   - **星等評分**：1 顆星 ~ 5 顆星
-   - **評論內容**：最多 200 字（可空白）
-4. 點「**送出評論**」
-5. 評論會立即出現在評論區頂端
+2. 進入想評論的攤位詳情頁，拉到評論區
+3. 選擇**星等評分**（1～5 顆星）與**評論內容**（最多 200 字，可空白）
+4. 點「**送出評論**」，評論會立即出現在評論區頂端
 
 ### 🔹 登出
 
@@ -192,97 +189,51 @@ http://localhost/daqing-nightmarket-php/
 
 ---
 
-## 四、商家操作流程
+## 五、商家操作流程
 
 > 商家需先**申請帳號 → 等待管理員審核 → 審核通過後才能登入後台**管理攤位與商品。
 
 ### 🔹 申請商家帳號
 
-1. 點右上角「**商家登入**」
-2. 點「**申請商家帳號**」連結
-3. 填寫資料：
-   - **商家名稱**（最多 20 字）
-   - **電子郵件**（不可重複）
-   - **聯絡電話**（選填）
-   - **密碼**（至少 6 個字元）
-   - **確認密碼**
-4. 點「**申請**」
-5. 申請後會顯示「請等待管理員審核」訊息
-6. ⚠️ **此時還無法登入**，必須等管理員到後台核准
+1. 前往 `/vendor/register`（或從 `/login?role=vendor` 頁面點「申請商家帳號」）
+2. 填寫**商家名稱**（最多 20 字）、**電子郵件**（不可重複）、**聯絡電話**（選填）、**密碼**（至少 6 字元）、**確認密碼**
+3. 點「**申請**」，會顯示「請等待管理員審核」訊息
+4. ⚠️ **此時還無法登入**，必須等管理員到後台核准
 
 ### 🔹 商家登入
 
-1. 點右上角「**商家登入**」
-2. 輸入電子郵件與密碼
-3. 點「**登入**」
-4. **若狀態為「審核中」**：會顯示「您的商家帳號尚未通過審核」，請聯絡管理員
-5. **若狀態為「已通過」**：會直接進入商家儀表板
+1. 前往 `/login?role=vendor`，輸入電子郵件與密碼
+2. **若狀態為「審核中」或「已拒絕」**：會顯示尚未通過審核的訊息
+3. **若狀態為「已通過」**：會直接進入商家儀表板（`/vendor/dashboard`）
 
 ### 🔹 商家儀表板
 
-登入後看到的首頁，左側為功能選單，右側顯示：
-- **攤位數**、**商品數**、**評論數**、**待回覆評論數**
-- **快速操作**按鈕（新增攤位、管理攤位/商品、回覆評論）
+登入後看到的首頁，左側為功能選單，右側顯示**攤位數**、**商品數**、**評論數**、**待回覆評論數**與快速操作按鈕。
 
-### 🔹 攤位管理
+### 🔹 攤位管理（`/vendor/stalls`）
 
-#### 新增攤位
-1. 左側選單點「**🏪 攤位管理**」
-2. 點「**➕ 新增攤位**」
-3. 填寫：
-   - **攤位名稱** *（必填，最多 30 字）*
-   - **類別** *（必選，10 種預設類別）*
-   - **描述**（選填，最多 200 字）
-   - **營業時間**（例如：`17:00-23:00`）
-   - **攤位圖片 URL**（建議用 Unsplash 等免費圖庫的網址）
-   - **狀態**：上架中 / 下架
-4. 點「**儲存**」
-5. 列表會顯示新增的攤位
+- **新增攤位**：填寫攤位名稱（必填，≤30 字）、類別（必選）、描述（≤200 字）、營業時間、攤位圖片 URL、狀態（上架中／下架）
+- **編輯攤位**：在列表點「編輯」
+- **預覽攤位**：在新分頁開啟前台詳情頁
+- **刪除攤位**：⚠️ 會連帶刪除該攤位的所有商品、評論、收藏、排隊紀錄
 
-#### 編輯攤位
-1. 在攤位列表找到該攤位
-2. 點「**編輯**」按鈕
-3. 修改後點「**儲存**」
+### 🔹 商品管理（`/vendor/products`）
 
-#### 預覽攤位
-1. 在攤位列表點「**預覽**」按鈕
-2. 會在新分頁開啟該攤位的前台詳情頁
+- 可依攤位篩選商品
+- **新增/編輯商品**：所屬攤位、商品名稱、價格（新台幣整數）、商品描述、商品圖片 URL
+- **刪除商品**
 
-#### 刪除攤位
-1. 點「**刪除**」按鈕
-2. 跳出確認視窗 → 點「確定」
-3. ⚠️ **注意：** 刪除攤位會連帶刪除該攤位的所有商品、評論、收藏紀錄
+### 🔹 評論回覆（`/vendor/comments`）
 
-### 🔹 商品管理
+- 可篩選：全部 / 未回覆 / 已回覆
+- 輸入回覆內容（最多 300 字）送出，會立即顯示在前台攤位詳情頁的該則評論下方
+- 也可以清除已送出的回覆
 
-#### 新增商品
-1. 左側選單點「**🍱 商品管理**」
-2. 點「**➕ 新增商品**」
-3. 填寫：
-   - **所屬攤位** *（必選，從你的攤位中選一個）*
-   - **商品名稱** *（必填）*
-   - **價格** *（必填，新台幣，整數）*
-   - **商品描述**（選填）
-   - **商品圖片 URL**（選填）
-4. 點「**儲存**」
+### 🔹 叫號管理（`/vendor/queue`）
 
-#### 依攤位篩選商品
-- 在商品列表上方點任一攤位名稱，可只看該攤位的商品
-
-#### 編輯 / 刪除商品
-- 在商品列表點「編輯」或「刪除」按鈕
-
-### 🔹 評論回覆
-
-1. 左側選單點「**💬 評論回覆**」
-2. 上方可篩選：**全部 / 未回覆 / 已回覆**
-3. 找到要回覆的評論，在下方輸入框輸入回覆內容（最多 300 字）
-4. 點「**送出回覆**」
-5. 回覆會立即顯示在前台攤位詳情頁的該則評論下方
-
-#### 修改 / 刪除回覆
-- **更新**：直接修改文字後點「更新回覆」
-- **刪除**：點「刪除回覆」
+- 依攤位切換，顯示目前叫到的號碼
+- 點「**叫下一號**」讓等待中最小號碼的客人變成「已叫號」
+- 客人取餐完成後點「**完成取餐**」結束這張號碼牌
 
 ### 🔹 商家登出
 
@@ -290,88 +241,35 @@ http://localhost/daqing-nightmarket-php/
 
 ---
 
-## 五、管理員操作流程
+## 六、管理員操作流程
 
 > 管理員負責整個系統的**商家審核、公告發布、使用者管理**。
 
 ### 🔹 管理員登入
 
-1. 輸入：
-   - **管理員帳號**：`admin`
-   - **密碼**：`admin123`
-2. 點「**登入**」
+前往 `/login?role=admin`，輸入**管理員帳號** `admin` 與**密碼** `admin123`。
 
-### 🔹 管理員總覽
+### 🔹 管理員總覽（`/admin`）
 
-登入後會看到**統計儀表板**，顯示 7 個關鍵指標：
+登入後看到統計儀表板，顯示 7 個關鍵指標：使用者數、商家數、待審核商家、攤位總數、商品數、評論數、公告數。
 
-| 指標 | 說明 |
-|------|------|
-| 👤 使用者數 | 系統總註冊使用者 |
-| 🏪 商家數 | 系統總商家（含所有狀態） |
-| ⏳ 待審核商家 | 還沒審核的商家數（紅字代表有待處理） |
-| 🍜 攤位總數 | 所有商家的攤位 |
-| 🍱 商品數 | 所有攤位的商品 |
-| 💬 評論數 | 全站評論 |
-| 📢 公告數 | 已發布的公告 |
+### 🔹 公告管理（`/admin/announcements`）
 
-### 🔹 公告管理
+- **新增公告**：標題（必填，≤50 字）、內容（必填，≤500 字）
+- **編輯 / 刪除公告**
 
-#### 新增公告
-1. 左側選單點「**📢 公告管理**」
-2. 上方表單填寫：
-   - **標題** *（必填，最多 50 字）*
-   - **內容** *（必填，最多 500 字）*
-3. 點「**新增**」
-4. 公告會立即在首頁顯示
-
-#### 編輯公告
-1. 在下方公告列表找到要編輯的公告
-2. 點「**編輯**」按鈕
-3. 上方表單會帶入該公告的資料
-4. 修改後點「**更新**」
-
-#### 刪除公告
-1. 在公告列表點「**刪除**」
-2. 確認後即會刪除
-
-### 🔹 商家審核（核心功能）
+### 🔹 商家審核（`/admin/vendors`，核心功能）
 
 > 新申請的商家預設狀態為「**待審核**」，必須由管理員核准才能使用後台。
 
-1. 左側選單點「**🏪 商家審核**」
-2. 上方可篩選：**全部 / 待審核 / 已通過 / 已拒絕**
-3. 預設會把待審核商家排在最上方
+- 可篩選：全部 / 待審核 / 已通過 / 已拒絕（待審核商家會排在最上方）
+- **通過** / **拒絕**：可隨時切換商家狀態，「已通過」的商家也可以再被「拒絕」（暫停其登入權限）
+- **刪除商家**：⚠️ 會連帶刪除該商家所有攤位、商品、相關評論與收藏紀錄，**無法復原**
 
-#### 通過商家申請
-1. 找到狀態為「⏳ 待審核」的商家
-2. 點「**通過**」按鈕
-3. 該商家狀態立即變為「✅ 已通過」，可以登入後台
+### 🔹 使用者管理（`/admin/users`）
 
-#### 拒絕商家申請
-1. 點「**拒絕**」按鈕
-2. 確認後狀態變為「❌ 已拒絕」
-3. 該商家無法登入
-
-#### 重新審核
-- 「已拒絕」的商家可以再點「**通過**」
-- 「已通過」的商家可以再點「**拒絕**」（暫停其登入權限）
-
-#### 刪除商家
-1. 點「**刪除**」按鈕
-2. ⚠️ **注意：** 會連帶刪除該商家所有攤位、商品、相關評論與收藏紀錄，**無法復原**
-
-### 🔹 使用者管理
-
-1. 左側選單點「**👤 使用者管理**」
-2. 列表會顯示所有註冊使用者，包含：
-   - ID、名稱、Email、角色
-   - 該使用者的評論數與收藏數
-3. 上方可用名稱或 Email 搜尋
-
-#### 刪除使用者
-1. 點「**刪除**」按鈕
-2. ⚠️ **注意：** 會連帶刪除該使用者所有評論與收藏
+- 列表顯示所有註冊使用者（ID、名稱、Email、角色、評論數、收藏數），可用名稱或 Email 搜尋
+- **刪除使用者**：⚠️ 會連帶刪除該使用者所有評論與收藏
 
 ### 🔹 管理員登出
 
@@ -379,110 +277,85 @@ http://localhost/daqing-nightmarket-php/
 
 ---
 
-## 六、常見問題
+## 七、常見問題
 
-### Q1：為什麼網頁打開只有純文字、沒有樣式？
-代表 CSS 沒載入，通常是 `BASE_PATH` 設錯了。
-打開 `config/db.php`，確認 `define('BASE_PATH', '/你的資料夾名/')` 與實際資料夾名稱完全相同。
+### Q1：`npm run dev` 顯示「SESSION_SECRET is not set」
 
-### Q2：「資料庫連線失敗」錯誤
-- 確認 XAMPP 的 MySQL 已啟動（變綠色）
-- 確認資料庫名稱是 `daqing_nightmarket`
-- 確認 `config/db.php` 的 `DB_USER='root'`、`DB_PASS=''`（XAMPP 預設）
+`.env.local` 裡沒有設定 `SESSION_SECRET`。隨便產生一組長亂數字串填進去即可，例如：
 
-### Q3：MySQL 啟動失敗
-通常是 3306 port 被佔用。可在 XAMPP 設定中改成 3307，
-然後 `config/db.php` 把 `DB_PORT` 改成 `'3307'`。
+```bash
+openssl rand -base64 32
+```
+
+### Q2：連線資料庫失敗 / Prisma 報錯連不到 Neon
+
+- 確認 `.env.local` 的 `DATABASE_URL` 是從 Neon Dashboard 複製的完整連線字串（含 `?sslmode=require`）
+- 確認 Neon 專案沒有被暫停（免費方案閒置一段時間會自動 sleep，第一次連線會喚醒它，稍等幾秒再試一次）
+
+### Q3：執行 `npm run db:migrate` 說找不到資料表 / migration 失敗
+
+先確認 `DIRECT_URL`（Neon 的 Direct connection）有正確填寫，schema migration 需要走非 pooled 連線。
 
 ### Q4：登入時顯示「電子郵件或密碼錯誤」
-- 確認密碼是否正確（user 是 `user123`、vendor 是 `vendor123`、admin 是 `admin123`）
-- 大小寫要一致
-- 如果改過密碼，phpMyAdmin 確認密碼欄位是「明碼」
+
+- 確認密碼是否正確（見上方[預設帳號](#三預設帳號)）
+- 若是自己註冊的帳號，密碼區分大小寫
 
 ### Q5：商家登入顯示「尚未通過審核」
-這是正常的。商家狀態為 `pending` 不能登入。
-請改用 `vendor1@test.com`（已通過）測試，
-或進管理員後台 `/admin/vendors.php` 把該商家設為「通過」。
+
+這是正常的，商家狀態為 `pending` 或 `rejected` 都無法登入後台。可用 `vendor1@test.com`（已通過）測試，或用管理員帳號到 `/admin/vendors` 把該商家設為「通過」。
 
 ### Q6：圖片無法顯示
-攤位與商品的圖片是用 URL 連結，確保填的網址：
-- 是 `https://` 開頭
-- 圖片是公開可訪問的
-- 建議使用 [Unsplash](https://unsplash.com/) 或 [Pexels](https://pexels.com/) 的圖片網址
 
-### Q7：找不到 phpMyAdmin
-網址是 `http://localhost/phpmyadmin`（不是 https），
-且必須先啟動 XAMPP 的 Apache。
+攤位與商品的圖片是用 URL 連結，確保填的網址是 `https://` 開頭且公開可訪問，建議使用 [Unsplash](https://unsplash.com/) 或 [Pexels](https://pexels.com/) 的圖片網址。
 
-### Q8：刪掉資料想重來
-回 phpMyAdmin → 點 `daqing_nightmarket` 資料庫 → 上方「操作」→ 「刪除資料庫」→
-重新建立 → 重新匯入 `sql/schema.sql` 即可恢復預設範例資料。
+### Q7：想清空資料重新匯入範例資料
+
+到 Neon Dashboard 的 SQL Editor 執行 `DROP SCHEMA public CASCADE; CREATE SCHEMA public;`，然後重新執行 `npm run db:migrate && npm run db:seed`。
 
 ---
 
-## 📁 系統檔案結構
+## 八、系統架構
 
 ```
 daqing-nightmarket-php/
-├── config/
-│   └── db.php                      # 資料庫連線、BASE_PATH 設定
-├── includes/
-│   ├── auth.php                    # Session 驗證、CSRF 保護
-│   ├── header.php                  # 共用頁首（導覽列）
-│   └── footer.php                  # 共用頁尾
-├── sql/
-│   └── schema.sql                  # 資料庫結構與範例資料
-├── assets/
-│   └── style.css                   # 整站樣式
-│
-├── index.php                       # 首頁
-├── stalls.php                      # 攤位列表
-├── stall.php                       # 攤位詳情
-├── login.php / register.php        # 使用者登入 / 註冊
-├── logout.php                      # 使用者登出
-├── favorites.php                   # 我的收藏
-├── favorite.php                    # 收藏切換 (POST handler)
-├── comment.php                     # 評論送出 (POST handler)
-│
-├── vendor/                         # 🏪 商家後台
-│   ├── login.php / register.php    # 商家登入 / 申請
-│   ├── logout.php                  # 商家登出
-│   ├── dashboard.php               # 商家儀表板
-│   ├── stalls.php / stall_edit.php # 攤位管理
-│   ├── products.php / product_edit.php  # 商品管理
-│   └── comments.php                # 評論回覆
-│
-└── admin/                          # ⚙️ 管理員後台
-    ├── login.php / logout.php
-    ├── index.php                   # 管理員總覽
-    ├── announcements.php           # 公告管理
-    ├── vendors.php                 # 商家審核
-    └── users.php                   # 使用者管理
+├── prisma/
+│   ├── schema.prisma          # 資料表結構定義（Postgres）
+│   ├── migrations/            # 資料庫遷移紀錄
+│   ├── seed.ts                # 匯入範例資料（含密碼雜湊）
+│   └── seed-data.json         # 從舊版 MySQL dump 轉換出的範例資料
+├── lib/
+│   ├── db.ts                  # Prisma Client（透過 Neon adapter 連線）
+│   ├── session.ts             # 簽章 cookie session（user/vendor/admin 三組獨立）
+│   ├── auth.ts                # 目前登入者查詢 + 權限守門（require*）
+│   ├── password.ts            # bcrypt 密碼雜湊
+│   ├── stalls.ts              # 攤位 + 評分統計共用查詢
+│   ├── constants.ts           # 類別清單等共用常數
+│   └── actions/               # Server Actions（登入、收藏、評論、排隊、商家/管理員後台的所有寫入操作）
+├── app/
+│   ├── layout.tsx, globals.css, map.css   # 共用版型與樣式（沿用原本的 CSS）
+│   ├── page.tsx                            # 首頁
+│   ├── stalls/                             # 攤位列表 / 詳情
+│   ├── map/                                # 互動地圖（沿用原本的 map.js / navigation.js）
+│   ├── login/, register/, favorites/, queue/
+│   ├── vendor/                             # 商家後台（(dashboard) 路由群組統一做權限檢查）
+│   ├── admin/                              # 管理員後台
+│   └── api/queue-status/                   # 排隊狀態輪詢用的 API route
+└── public/
+    ├── map.js, navigation.js               # 地圖互動與導航演算法（原生 JS，原封不動搬過來）
 ```
 
----
+### 主要技術決策
 
-## 🗄️ 資料表結構
-
-| 資料表 | 用途 | 主要欄位 |
-|--------|------|----------|
-| `User` | 一般使用者 | userId, userName, userEmail, userPassword, userRole |
-| `Vendor` | 商家 | vendorId, vendorName, vendorEmail, vendorPassword, vendorStatus |
-| `Stall` | 攤位 | stallId, vendorId, stallName, category, description, imageUrl, status |
-| `Product` | 商品 | productId, stallId, productName, price, productDesc, imageUrl |
-| `Comment` | 評論 | commentId, userId, stallId, rating, content, reply, commentDate |
-| `Favorite` | 收藏 | favoriteId, userId, stallId（UNIQUE 組合鍵） |
-| `Announcement` | 公告 | announceId, title, content, publishDate |
-| `Admin` | 管理員 | adminId, adminName, adminPassword |
+- **資料庫存取**：Prisma ORM + `@prisma/adapter-neon`（透過 Neon 的 serverless driver 連線，適合 Vercel 的 serverless function 執行環境）
+- **登入機制**：不用 PHP session，改成三組獨立的簽章 cookie（`user_session` / `vendor_session` / `admin_session`），對應原本 `$_SESSION['user_id']` / `['vendor_id']` / `['admin_id']` 可同時存在的設計
+- **密碼**：原版是明碼比對（方便課堂測試），這裡改用 `bcrypt` 雜湊儲存 —— 因為現在是可以部署到公開網路的正式站台，不再是本機 XAMPP demo
+- **寫入操作**：原本每個功能各自一支 `xxx.php` 處理 POST，這裡統一改用 Next.js **Server Actions**（`lib/actions/`），表單直接綁定 action function，不需要额外的 CSRF token（Server Actions 內建 Origin 檢查）
+- **地圖 / 排隊叫號輪詢**：地圖的縮放、拖曳、路徑導航是原本就是一支獨立的 vanilla JS（`map.js` / `navigation.js`），直接原封不動保留，用 `next/script` 在頁面載入後執行；排隊狀態輪詢改成 `/api/queue-status` 這支 Route Handler，前端一樣是每 6 秒 `fetch` 一次
 
 ---
 
-
-
-
-
-
-
+> 📌 **以下「答辯問答集」是原本 PHP + MySQL 版本（課堂報告用）留下的文件，內容描述的是改寫前的架構**（原生 PHP、MySQL、明碼密碼、`session_regenerate_id()` 等）。改寫成 Next.js 後這些細節大多已不適用（見上方[系統架構](#八系統架構)），保留在這裡純粹作為此專案演進過程的歷史紀錄。
 
 # 🎓 大慶夜市美食探索系統 - 答辯問答集
 
@@ -769,6 +642,8 @@ if (!hash_equals($_SESSION['csrf_token'] ?? '', $_POST['csrf_token'] ?? '')) {
 
 只要改 1 行就能切換到加密版，是有意保留的彈性。
 
+> （後記：Next.js 改寫版已經真的切成 `bcrypt` 雜湊儲存了，見 `lib/password.ts`。）
+
 ---
 
 ## 🎨 五、設計與細節（4 題）
@@ -851,3 +726,4 @@ $stmt->execute($params);
 4. **被問「為什麼不用更好的方法」時** — 回答「我們有考慮過 XXX，但因為時間/簡化/教學需求所以選擇現在的做法」
 
 ---
+
